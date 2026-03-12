@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz IVA - ¡Aprende Jugando!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --card: #1a1a2e;
+    --accent1: #f7c948;
+    --accent2: #ff6b6b;
+    --accent3: #4ecdc4;
+    --accent4: #a78bfa;
+    --correct: #22c55e;
+    --wrong: #ef4444;
+    --text: #fffffe;
+    --text-muted: #a8a8b3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.15;
+    pointer-events: none;
+    animation: float 8s ease-in-out infinite;
+  }
+  body::before { width: 500px; height: 500px; background: var(--accent4); top: -100px; left: -100px; }
+  body::after { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -100px; animation-delay: -4s; }
+
+  @keyframes float { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(30px,30px); } }
+
+  .container { width: 100%; max-width: 680px; position: relative; z-index: 1; }
+
+  .header { text-align: center; margin-bottom: 28px; }
+  .header .tag {
+    display: inline-block; background: var(--accent1); color: #000;
+    font-family: 'Fredoka One', cursive; font-size: 13px; letter-spacing: 2px;
+    padding: 4px 16px; border-radius: 100px; text-transform: uppercase; margin-bottom: 12px;
+  }
+  .header h1 { font-family: 'Fredoka One', cursive; font-size: clamp(2rem,5vw,3rem); color: var(--text); line-height: 1.1; }
+  .header h1 span { color: var(--accent1); }
+
+  .card {
+    background: var(--card); border-radius: 24px; padding: 36px;
+    border: 1px solid rgba(255,255,255,0.07); box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent3), var(--accent4));
+    border-radius: 24px 24px 0 0;
+  }
+
+  /* === SCREENS === */
+  .screen { animation: screenIn 0.35s ease; }
+  @keyframes screenIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+
+  /* === MENU === */
+  .menu-hero { text-align: center; margin-bottom: 26px; }
+  .menu-hero .big-icon { font-size: 68px; display: block; margin-bottom: 8px; animation: bounce-slow 2.5s ease-in-out infinite; }
+  @keyframes bounce-slow { 0%,100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-10px) rotate(3deg); } }
+  .menu-hero h2 { font-family:'Fredoka One',cursive; font-size:clamp(1.6rem,4vw,2.1rem); color:var(--text); margin-bottom:5px; }
+  .menu-hero p { color:var(--text-muted); font-size:15px; font-weight:600; }
+
+  .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:22px; }
+  .stat-card {
+    background:rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.08);
+    border-radius:16px; padding:14px 10px; text-align:center;
+  }
+  .stat-card .stat-icon { font-size:24px; margin-bottom:6px; display:block; }
+  .stat-card .stat-val { font-family:'Fredoka One',cursive; font-size:1.5rem; color:var(--text); line-height:1; margin-bottom:4px; }
+  .stat-card .stat-lbl { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; }
+  .stat-card:nth-child(1) { border-color:rgba(247,201,72,0.25); } .stat-card:nth-child(1) .stat-val { color:var(--accent1); }
+  .stat-card:nth-child(2) { border-color:rgba(239,68,68,0.25); } .stat-card:nth-child(2) .stat-val { color:var(--accent2); }
+  .stat-card:nth-child(3) { border-color:rgba(78,205,196,0.25); } .stat-card:nth-child(3) .stat-val { color:var(--accent3); }
+
+  .instructions-box {
+    background:rgba(167,139,250,0.07); border:1.5px solid rgba(167,139,250,0.2);
+    border-radius:18px; padding:20px 22px; margin-bottom:22px;
+  }
+  .instructions-box h3 { font-family:'Fredoka One',cursive; font-size:1.1rem; color:var(--accent4); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .instr-list { list-style:none; display:flex; flex-direction:column; gap:10px; }
+  .instr-list li { display:flex; align-items:flex-start; gap:10px; font-size:14px; font-weight:700; color:var(--text); line-height:1.45; }
+  .instr-bullet { min-width:28px; height:28px; background:rgba(167,139,250,0.15); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+
+  .lives-preview {
+    display:flex; align-items:center; gap:8px;
+    background:rgba(239,68,68,0.07); border:1.5px solid rgba(239,68,68,0.2);
+    border-radius:14px; padding:12px 18px; margin-bottom:22px;
+  }
+  .lives-preview .lp-label { font-size:14px; font-weight:800; color:var(--text-muted); flex:1; }
+  .heart { font-size:22px; animation:heartbeat 1.4s ease-in-out infinite; }
+  .heart:nth-child(3) { animation-delay:0.15s; } .heart:nth-child(4) { animation-delay:0.3s; }
+  @keyframes heartbeat { 0%,100% { transform:scale(1); } 14% { transform:scale(1.2); } 28% { transform:scale(1); } }
+
+  .start-btn {
+    width:100%; background:linear-gradient(135deg,var(--accent1),#f59e0b); color:#000; border:none;
+    border-radius:18px; padding:18px; font-family:'Fredoka One',cursive; font-size:20px;
+    cursor:pointer; letter-spacing:0.5px; transition:all 0.2s ease; box-shadow:0 8px 32px rgba(247,201,72,0.3);
+  }
+  .start-btn:hover { transform:translateY(-3px); box-shadow:0 12px 40px rgba(247,201,72,0.45); }
+
+  /* === QUIZ === */
+  .top-bar { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .progress-bar-wrap { flex:1; background:rgba(255,255,255,0.08); border-radius:100px; height:10px; overflow:hidden; }
+  .progress-bar { height:100%; background:linear-gradient(90deg,var(--accent1),var(--accent2)); border-radius:100px; transition:width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .progress-label { font-size:13px; font-weight:800; color:var(--text-muted); white-space:nowrap; }
+
+  .hud-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+  .lives-row { display:flex; align-items:center; gap:4px; }
+  .life-icon { font-size:22px; transition:all 0.3s; }
+  .life-icon.lost { filter:grayscale(1) opacity(0.25); transform:scale(0.8); }
+  .score-badge { background:rgba(247,201,72,0.12); border:1.5px solid rgba(247,201,72,0.3); color:var(--accent1); font-weight:800; font-size:14px; padding:5px 14px; border-radius:100px; white-space:nowrap; }
+
+  .question-number { font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--accent3); margin-bottom:10px; }
+  .question-text { font-size:clamp(1.05rem,2.5vw,1.3rem); font-weight:800; color:var(--text); line-height:1.5; margin-bottom:22px; min-height:68px; }
+
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+
+  .option-btn {
+    background:rgba(255,255,255,0.04); border:2px solid rgba(255,255,255,0.1); border-radius:16px;
+    padding:14px 15px; color:var(--text); font-family:'Nunito',sans-serif; font-size:14px; font-weight:700;
+    cursor:pointer; display:flex; align-items:center; gap:11px; transition:all 0.2s ease; text-align:left;
+  }
+  .option-btn:hover:not(:disabled) { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.25); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+  .option-btn:active:not(:disabled) { transform:translateY(0); }
+  .option-letter { min-width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; font-family:'Fredoka One',cursive; font-size:15px; transition:all 0.2s; }
+  .option-btn:hover:not(:disabled) .option-letter { background:var(--accent1); color:#000; }
+  .option-btn.correct { background:rgba(34,197,94,0.12); border-color:var(--correct); animation:pulse-correct 0.4s ease; }
+  .option-btn.correct .option-letter { background:var(--correct); color:#fff; }
+  .option-btn.wrong { background:rgba(239,68,68,0.12); border-color:var(--wrong); animation:shake 0.4s ease; }
+  .option-btn.wrong .option-letter { background:var(--wrong); color:#fff; }
+  .option-btn.reveal-correct { background:rgba(34,197,94,0.08); border-color:rgba(34,197,94,0.4); }
+  .option-btn.reveal-correct .option-letter { background:rgba(34,197,94,0.5); color:#fff; }
+  .option-btn:disabled { cursor:not-allowed; }
+
+  @keyframes pulse-correct { 0%{transform:scale(1);} 50%{transform:scale(1.03);} 100%{transform:scale(1);} }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-6px);} 40%{transform:translateX(6px);} 60%{transform:translateX(-4px);} 80%{transform:translateX(4px);} }
+
+  .feedback {
+    border-radius:14px; padding:12px 16px; font-size:14px; font-weight:800;
+    display:flex; align-items:flex-start; gap:10px; margin-bottom:16px;
+    opacity:0; transform:translateY(8px); transition:all 0.3s ease; pointer-events:none;
+  }
+  .feedback.show { opacity:1; transform:translateY(0); pointer-events:auto; }
+  .feedback.correct-fb { background:rgba(34,197,94,0.12); border:1.5px solid rgba(34,197,94,0.35); color:#4ade80; }
+  .feedback.wrong-fb { background:rgba(239,68,68,0.12); border:1.5px solid rgba(239,68,68,0.35); color:#f87171; }
+  .feedback-icon { font-size:18px; margin-top:1px; }
+
+  .next-btn {
+    width:100%; background:linear-gradient(135deg,var(--accent1),#f59e0b); color:#000; border:none;
+    border-radius:16px; padding:14px; font-family:'Fredoka One',cursive; font-size:17px;
+    cursor:pointer; transition:all 0.2s ease; opacity:0; transform:translateY(8px); pointer-events:none;
+  }
+  .next-btn.show { opacity:1; transform:translateY(0); pointer-events:auto; }
+  .next-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(247,201,72,0.4); }
+  .quiz-content { transition:opacity 0.25s ease,transform 0.25s ease; }
+  .quiz-content.fade-out { opacity:0; transform:translateX(-20px); }
+
+  /* === GAME OVER === */
+  .gameover-inner { text-align:center; }
+  .go-icon { font-size:68px; display:block; margin-bottom:12px; animation:wobble 1.2s ease-in-out infinite; }
+  @keyframes wobble { 0%,100%{transform:rotate(-5deg);} 50%{transform:rotate(5deg);} }
+  .gameover-inner h2 { font-family:'Fredoka One',cursive; font-size:2rem; color:var(--accent2); margin-bottom:8px; }
+  .gameover-inner .go-sub { color:var(--text-muted); font-weight:600; font-size:15px; margin-bottom:26px; }
+  .go-stats { display:flex; gap:12px; justify-content:center; margin-bottom:26px; }
+  .go-stat { background:rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.08); border-radius:14px; padding:14px 20px; text-align:center; }
+  .go-stat .v { font-family:'Fredoka One',cursive; font-size:1.7rem; color:var(--accent1); }
+  .go-stat .l { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; }
+
+  /* === RESULTS === */
+  .results-inner { text-align:center; }
+  .results-emoji { font-size:68px; display:block; margin-bottom:14px; animation:bounce 1s ease infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-12px);} }
+  .results-inner h2 { font-family:'Fredoka One',cursive; font-size:2.1rem; color:var(--text); margin-bottom:7px; }
+  .results-inner .subtitle { color:var(--text-muted); font-size:15px; font-weight:600; margin-bottom:26px; }
+  .score-ring {
+    width:145px; height:145px; border-radius:50%;
+    background:conic-gradient(var(--accent1) calc(var(--pct)*1%), rgba(255,255,255,0.07) 0%);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 26px; position:relative;
+  }
+  .score-ring::before { content:''; position:absolute; inset:12px; background:var(--card); border-radius:50%; }
+  .score-ring-inner { position:relative; z-index:1; text-align:center; }
+  .score-ring-num { font-family:'Fredoka One',cursive; font-size:2.3rem; color:var(--accent1); line-height:1; }
+  .score-ring-total { font-size:12px; color:var(--text-muted); font-weight:700; }
+  .results-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:22px; }
+  .result-stat { background:rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.08); border-radius:14px; padding:13px; }
+  .result-stat .val { font-family:'Fredoka One',cursive; font-size:1.7rem; line-height:1; margin-bottom:4px; }
+  .result-stat.c .val { color:var(--correct); }
+  .result-stat.w .val { color:var(--wrong); }
+  .result-stat .lbl { font-size:12px; font-weight:700; color:var(--text-muted); }
+
+  /* Shared buttons */
+  .btn-primary {
+    width:100%; background:linear-gradient(135deg,var(--accent1),#f59e0b); color:#000; border:none;
+    border-radius:16px; padding:15px; font-family:'Fredoka One',cursive; font-size:17px;
+    cursor:pointer; transition:all 0.2s ease; margin-bottom:10px;
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(247,201,72,0.4); }
+  .btn-secondary {
+    width:100%; background:rgba(255,255,255,0.05); color:var(--text); border:1.5px solid rgba(255,255,255,0.12);
+    border-radius:16px; padding:13px; font-family:'Fredoka One',cursive; font-size:15px;
+    cursor:pointer; transition:all 0.2s ease;
+  }
+  .btn-secondary:hover { background:rgba(255,255,255,0.09); }
+
+  /* Confetti */
+  .particle { position:fixed; border-radius:2px; pointer-events:none; animation:fall linear forwards; z-index:100; }
+  @keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1;} 100%{transform:translateY(110vh) rotate(720deg);opacity:0;} }
+
+  @media (max-width:500px) {
+    .options-grid { grid-template-columns:1fr; }
+    .card { padding:22px; }
+    .go-stats { flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="tag">📚 Educación Tributaria</div>
+    <h1>Quiz de <span>IVA</span></h1>
+  </div>
+
+  <div class="card">
+
+    <!-- ══════ MENÚ DE INICIO ══════ -->
+    <div id="menuScreen" class="screen">
+      <div class="menu-hero">
+        <span class="big-icon">🧾</span>
+        <h2>¡Bienvenido al Quiz!</h2>
+        <p>Pon a prueba tus conocimientos sobre el IVA</p>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-icon">❓</span>
+          <div class="stat-val">7</div>
+          <div class="stat-lbl">Preguntas</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">❤️</span>
+          <div class="stat-val">3</div>
+          <div class="stat-lbl">Vidas</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">⭐</span>
+          <div class="stat-val">10</div>
+          <div class="stat-lbl">Pts c/acierto</div>
+        </div>
+      </div>
+
+      <div class="instructions-box">
+        <h3>📋 ¿Cómo jugar?</h3>
+        <ul class="instr-list">
+          <li><span class="instr-bullet">1️⃣</span><span>Lee cada pregunta y elige la respuesta correcta entre las <strong>4 opciones</strong> disponibles.</span></li>
+          <li><span class="instr-bullet">✅</span><span>Si aciertas, ganas <strong>+10 puntos</strong> y escucharás un sonido de celebración 🎉.</span></li>
+          <li><span class="instr-bullet">❌</span><span>Si fallas, <strong>pierdes una vida</strong> ❤️. Se revelará la respuesta correcta automáticamente.</span></li>
+          <li><span class="instr-bullet">💀</span><span>Si pierdes las <strong>3 vidas</strong>, el juego termina. ¡Cuídalas bien!</span></li>
+          <li><span class="instr-bullet">🏁</span><span>Al terminar todas las preguntas verás tu <strong>puntaje final</strong> y una calificación.</span></li>
+        </ul>
+      </div>
+
+      <div class="lives-preview">
+        <span class="lp-label">🎮 Empezarás con:</span>
+        <span class="heart">❤️</span>
+        <span class="heart">❤️</span>
+        <span class="heart">❤️</span>
+      </div>
+
+      <button class="start-btn" onclick="startGame()">🚀 ¡Comenzar Quiz!</button>
+    </div>
+
+    <!-- ══════ QUIZ ══════ -->
+    <div id="quizScreen" style="display:none">
+      <div class="top-bar">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progressBar" style="width:0%"></div>
+        </div>
+        <span class="progress-label" id="progressLabel">1 / 7</span>
+      </div>
+
+      <div class="hud-row">
+        <div class="lives-row" id="livesRow">
+          <span class="life-icon">❤️</span>
+          <span class="life-icon">❤️</span>
+          <span class="life-icon">❤️</span>
+        </div>
+        <span class="score-badge" id="scoreBadge">⭐ 0 pts</span>
+      </div>
+
+      <div class="quiz-content" id="quizContent">
+        <div class="question-number" id="questionNumber">Pregunta 1 de 7</div>
+        <div class="question-text" id="questionText"></div>
+        <div class="options-grid" id="optionsGrid"></div>
+        <div class="feedback" id="feedback">
+          <span class="feedback-icon" id="feedbackIcon"></span>
+          <span id="feedbackText"></span>
+        </div>
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Siguiente pregunta →</button>
+      </div>
+    </div>
+
+    <!-- ══════ GAME OVER ══════ -->
+    <div id="gameOverScreen" style="display:none">
+      <div class="gameover-inner screen">
+        <span class="go-icon">💔</span>
+        <h2>¡Sin vidas!</h2>
+        <p class="go-sub">Se acabaron tus vidas. ¡Repasa el tema y vuelve a intentarlo!</p>
+        <div class="go-stats">
+          <div class="go-stat"><div class="v" id="goScore">0</div><div class="l">Puntos</div></div>
+          <div class="go-stat"><div class="v" id="goCorrect">0</div><div class="l">Correctas</div></div>
+          <div class="go-stat"><div class="v" id="goQuestion">P1</div><div class="l">Llegaste a</div></div>
+        </div>
+        <button class="btn-primary" onclick="startGame()">🔄 Intentar de nuevo</button>
+        <button class="btn-secondary" onclick="goMenu()">🏠 Menú principal</button>
+      </div>
+    </div>
+
+    <!-- ══════ RESULTADOS ══════ -->
+    <div id="resultsScreen" style="display:none">
+      <div class="results-inner screen">
+        <span class="results-emoji" id="resultsEmoji">🏆</span>
+        <h2 id="resultsTitle">¡Excelente!</h2>
+        <p class="subtitle" id="resultsSubtitle">Terminaste el quiz</p>
+        <div class="score-ring" id="scoreRing" style="--pct:0">
+          <div class="score-ring-inner">
+            <div class="score-ring-num" id="ringNum">0</div>
+            <div class="score-ring-total" id="ringTotal">de 7</div>
+          </div>
+        </div>
+        <div class="results-grid">
+          <div class="result-stat c"><div class="val" id="correctCount">0</div><div class="lbl">✅ Correctas</div></div>
+          <div class="result-stat w"><div class="val" id="wrongCount">0</div><div class="lbl">❌ Incorrectas</div></div>
+        </div>
+        <button class="btn-primary" onclick="startGame()">🔄 Jugar de nuevo</button>
+        <button class="btn-secondary" onclick="goMenu()">🏠 Menú principal</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const questions = [
+  { q:"¿Qué significa IVA?", opts:["Impuesto al Valor Agregado","Impuesto de Venta Anual","Ingreso de Valor Administrativo","Impuesto Variable de Ahorro"], correct:0 },
+  { q:"¿Qué tipo de impuesto es el IVA?", opts:["Directo","Indirecto","Municipal","Personal"], correct:1 },
+  { q:"¿Quién paga el IVA al comprar un producto?", opts:["Solo el vendedor","El gobierno","El consumidor final","El banco"], correct:2 },
+  { q:"¿Cuál es la tasa general del IVA en Ecuador en 2026?", opts:["10%","12%","15%","18%"], correct:2 },
+  { q:"¿Qué documento se utiliza normalmente para registrar una venta con IVA?", opts:["Cheque","Factura","Contrato","Carta comercial"], correct:1 },
+  { q:"¿Qué sucede con el IVA que cobra un negocio en sus ventas?", opts:["Se lo queda como ganancia","Lo entrega al Estado","Lo reparte a los empleados","Lo guarda en el banco"], correct:1 },
+  { q:"¿Cómo se llama el IVA que una empresa paga cuando compra productos o servicios?", opts:["IVA retenido","IVA causado","Crédito tributario","Débito fiscal"], correct:2 }
+];
+
+const MAX_LIVES = 3;
+const LETTERS = ['A','B','C','D'];
+let current=0, score=0, correctAns=0, wrongAns=0, lives=MAX_LIVES;
+
+// Audio
+let audioCtx;
+const getAudio = () => { if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx; };
+function playCorrect(){
+  try{
+    const ctx=getAudio();
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.value=f;
+      const t=ctx.currentTime+i*0.12;
+      g.gain.setValueAtTime(0.3,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+      o.start(t);o.stop(t+0.35);
+    });
+  }catch(e){}
+}
+function playWrong(){
+  try{
+    const ctx=getAudio();
+    [220,196].forEach((f,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sawtooth';o.frequency.value=f;
+      const t=ctx.currentTime+i*0.18;
+      g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+      o.start(t);o.stop(t+0.4);
+    });
+  }catch(e){}
+}
+
+function hide(id){ document.getElementById(id).style.display='none'; }
+function show(id){ document.getElementById(id).style.display='block'; }
+
+function goMenu(){
+  hide('quizScreen'); hide('gameOverScreen'); hide('resultsScreen');
+  show('menuScreen');
+}
+
+function startGame(){
+  current=0; score=0; correctAns=0; wrongAns=0; lives=MAX_LIVES;
+  document.getElementById('scoreBadge').textContent='⭐ 0 pts';
+  updateLivesUI();
+  hide('menuScreen'); hide('gameOverScreen'); hide('resultsScreen');
+  show('quizScreen');
+  renderQuestion();
+}
+
+function updateLivesUI(){
+  document.querySelectorAll('#livesRow .life-icon').forEach((ic,i)=>ic.classList.toggle('lost',i>=lives));
+}
+
+function renderQuestion(){
+  const q=questions[current];
+  const content=document.getElementById('quizContent');
+  content.classList.remove('fade-out');
+  document.getElementById('questionNumber').textContent=`Pregunta ${current+1} de ${questions.length}`;
+  document.getElementById('questionText').textContent=q.q;
+  const grid=document.getElementById('optionsGrid');
+  grid.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="option-letter">${LETTERS[i]}</span><span>${opt}</span>`;
+    btn.onclick=()=>selectAnswer(i);
+    grid.appendChild(btn);
+  });
+  const pct=(current/questions.length)*100;
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=`${current+1} / ${questions.length}`;
+  document.getElementById('feedback').classList.remove('show','correct-fb','wrong-fb');
+  document.getElementById('nextBtn').classList.remove('show');
+}
+
+function selectAnswer(idx){
+  const q=questions[current];
+  const btns=document.querySelectorAll('.option-btn');
+  btns.forEach(b=>b.disabled=true);
+  const fb=document.getElementById('feedback');
+  const icon=document.getElementById('feedbackIcon');
+  const text=document.getElementById('feedbackText');
+  const nextBtn=document.getElementById('nextBtn');
+
+  if(idx===q.correct){
+    btns[idx].classList.add('correct');
+    fb.className='feedback show correct-fb';
+    icon.textContent='🎉'; text.textContent='¡Correcto! ¡Muy bien!';
+    score+=10; correctAns++;
+    document.getElementById('scoreBadge').textContent=`⭐ ${score} pts`;
+    playCorrect(); spawnConfetti();
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.correct].classList.add('reveal-correct');
+    lives--; wrongAns++;
+    updateLivesUI(); playWrong();
+    if(lives<=0){
+      fb.className='feedback show wrong-fb';
+      icon.textContent='💔';
+      text.textContent=`¡Sin vidas! La correcta era: ${LETTERS[q.correct]}) ${q.opts[q.correct]}`;
+      nextBtn.textContent='💀 Ver resultado final';
+      nextBtn.classList.add('show');
+      return;
+    }
+    fb.className='feedback show wrong-fb';
+    icon.textContent='❌';
+    text.textContent=`Incorrecto. La correcta era: ${LETTERS[q.correct]}) ${q.opts[q.correct]}`;
+  }
+
+  nextBtn.textContent=current<questions.length-1?'Siguiente pregunta →':'🏁 Ver resultados';
+  nextBtn.classList.add('show');
+}
+
+function nextQuestion(){
+  if(lives<=0){ showGameOver(); return; }
+  current++;
+  if(current>=questions.length){ showResults(); return; }
+  const content=document.getElementById('quizContent');
+  content.classList.add('fade-out');
+  setTimeout(()=>renderQuestion(),250);
+}
+
+function showGameOver(){
+  document.getElementById('goScore').textContent=score;
+  document.getElementById('goCorrect').textContent=correctAns;
+  document.getElementById('goQuestion').textContent=`P${current+1}`;
+  hide('quizScreen');
+  show('gameOverScreen');
+}
+
+function showResults(){
+  hide('quizScreen');
+  show('resultsScreen');
+  const pct=Math.round((correctAns/questions.length)*100);
+  document.getElementById('ringNum').textContent=correctAns;
+  document.getElementById('ringTotal').textContent=`de ${questions.length}`;
+  document.getElementById('scoreRing').style.setProperty('--pct',pct);
+  document.getElementById('correctCount').textContent=correctAns;
+  document.getElementById('wrongCount').textContent=wrongAns;
+  let emoji='😔',title='¡Sigue practicando!',sub='Repasa el tema y vuelve a intentarlo.';
+  if(pct===100){emoji='🏆';title='¡Perfecto! ¡Eres un experto!';sub='¡Dominaste todo el tema del IVA!';}
+  else if(pct>=71){emoji='🌟';title='¡Excelente resultado!';sub='¡Conoces muy bien el IVA!';}
+  else if(pct>=43){emoji='😊';title='¡Buen trabajo!';sub='Vas por buen camino, sigue repasando.';}
+  document.getElementById('resultsEmoji').textContent=emoji;
+  document.getElementById('resultsTitle').textContent=title;
+  document.getElementById('resultsSubtitle').textContent=sub;
+  if(pct>=71) spawnConfetti(60);
+}
+
+function spawnConfetti(count=30){
+  const colors=['#f7c948','#ff6b6b','#4ecdc4','#a78bfa','#34d399','#f472b6'];
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.left=Math.random()*100+'vw';
+    p.style.background=colors[Math.floor(Math.random()*colors.length)];
+    p.style.width=(8+Math.random()*8)+'px';
+    p.style.height=(8+Math.random()*8)+'px';
+    p.style.borderRadius=Math.random()>0.5?'50%':'2px';
+    p.style.animationDuration=(1.5+Math.random()*2)+'s';
+    p.style.animationDelay=Math.random()*0.5+'s';
+    document.body.appendChild(p);
+    p.addEventListener('animationend',()=>p.remove());
+  }
+}
+</script>
+</body>
+</html>
